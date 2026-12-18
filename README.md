@@ -14,7 +14,7 @@ This artifact consists of two parts:
 ## Simulations
 
 All simulations run in ns-3 (version 3.45) inside a Docker container. All commands below are run from the `simulation/` directory.
-The results of all simulations take up to __400 GB__ of disk space. Make sure that this space is free before running the simulations.
+The results of all simulations take up to __100 GB__ of disk space. Make sure that this space is free before running the simulations.
 
 Although we provide `run_all.sh` to run all simulations and `evaluate_all.sh` to process all results and plot all figures, we recommend running and evaluating each experiment separately (see the [experiment sections](#experiments)). Running all simulations takes a long time, and if an error occurs, you have to find where it occurred and rerun the affected experiment.
 
