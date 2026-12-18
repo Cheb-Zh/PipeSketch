@@ -1,0 +1,51 @@
+#!/usr/bin/bash
+
+############# paths #############
+BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$BASE_DIR/../common.sh"
+
+PROJECT_NAME=approx-prio
+
+############# simulation parameters #############
+source "$BASE_DIR/../config_microbenchmark_fixed_dist.sh"
+
+approx_algo=fifo
+
+############# runs #############
+total_runs=$(( ${#tx_util_list[@]} * ${#priority_dist_name_list[@]} ))
+echo "=========== Total number of runs: $total_runs (max $MAX_JOBS in parallel) ==========="
+
+sim_count=0
+for tx_util in "${tx_util_list[@]}"; do
+    for prio_dist in "${priority_dist_name_list[@]}"; do
+        (
+            echo "--------------------------- Simulation $sim_count started ---------------------------"
+            $NS3_DIR/ns3 run --no-build "$PROJECT_NAME \
+                --ApproxAlgo=$approx_algo \
+                --SimSeconds=$sim_seconds \
+                --TraceEnabled=$trace_enabled \
+                --DataRate=$data_rate \
+                --PktSize=$pkt_size \
+                --TxUtil=$tx_util \
+                --NumQueues=1 \
+                --PriorityDistName=$prio_dist \
+                --MinPriority=$min_priority \
+                --MaxPriority=$max_priority"
+            if [ $? -ne 0 ]; then
+                echo "--------------------------- Simulation $sim_count failed ---------------------------"
+            else
+                echo "--------------------------- Simulation $sim_count completed ---------------------------"
+            fi
+        ) &
+
+        ((sim_count++))
+
+        # limit number of concurrent jobs
+        while [ "$(jobs -rp | wc -l)" -ge "$MAX_JOBS" ]; do
+            wait -n
+        done
+    done
+done
+
+# wait for all background simulations before exiting
+wait

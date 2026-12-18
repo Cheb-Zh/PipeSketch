@@ -1,0 +1,70 @@
+*.diff
+*.orig
+*.patch
+*.rej
+
+*.o
+*.pyc
+*.pyo
+
+*.cwnd
+*.dat
+*.log
+*.mob
+*.pcap
+*.plt
+*.routes
+*.tr
+[D|U]l[A-Z][a-z]*Stats.txt
+
+\#*#
+*~
+
+testpy-output
+
+bindings/python/pybindgen/
+
+venv/
+
+ms_print.*
+massif.*
+coverity
+TAGS
+
+.lock-ns3_*
+.ns3rc
+
+build-dir/
+build/
+/.cproject
+/.project
+
+version.cache
+
+.gitlab-ci-local/
+.idea/
+cmake-*/
+vcpkg/
+
+.vs/
+
+# Ignore local cache used by e.g. clangd
+.cache/
+
+
+# Chengbo gitignore
+build/
+outputs/
+results/figs/
+test.sh
+dancing-q/figs/
+dancing-q/outputs/
+
+dancing_q/figs/
+dancing_q/results*/
+# dancing_q/results_uniform_seeds/
+# dancing_q/results_old/
+# dancing_q/results_dcn/
+# dancing_q/results_dcn_old/
+# dancing_q/results_dcn_old_old/
+# dancing_q/results_dcn_half/
