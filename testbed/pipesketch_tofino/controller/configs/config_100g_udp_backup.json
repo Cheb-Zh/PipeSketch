@@ -1,0 +1,1751 @@
+{
+  "$PORT": {
+    "operation": "add",
+    "pipe_id": "all",
+    "order": 10,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "$DEV_PORT": 28
+        },
+        "data": {
+          "$SPEED": "BF_SPEED_100G",
+          "$FEC": "BF_FEC_TYP_RS",
+          "$AUTO_NEGOTIATION": "PM_AN_DEFAULT",
+          "$PORT_ENABLE": true
+        }
+      },
+      {
+        "keys": {
+          "$DEV_PORT": 20
+        },
+        "data": {
+          "$SPEED": "BF_SPEED_100G",
+          "$FEC": "BF_FEC_TYP_RS",
+          "$AUTO_NEGOTIATION": "PM_AN_DEFAULT",
+          "$PORT_ENABLE": true
+        }
+      }
+    ],
+    "description": "Use add for new ports or mod for existing ports; choose speed/FEC for your links."
+  },
+  "tf1.tm.port.sched_shaping": {
+    "operation": "mod",
+    "pipe_id": "all",
+    "order": 20,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "dev_port": 20
+        },
+        "data": {
+          "unit": "BPS",
+          "provisioning": "UPPER",
+          "max_rate": 10000000,
+          "max_burst_size": 16384
+        }
+      }
+    ],
+    "description": "BPS means Kbit/s for max_rate and bytes for max_burst_size."
+  },
+  "tf1.tm.port.sched_cfg": {
+    "operation": "mod",
+    "pipe_id": "all",
+    "order": 30,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "dev_port": 20
+        },
+        "data": {
+          "max_rate_enable": true
+        }
+      }
+    ]
+  },
+  "tf1.tm.queue.sched_cfg": {
+    "operation": "mod",
+    "pipe_id": 0,
+    "order": 40,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "pg_id": 5,
+          "pg_queue": 0
+        },
+        "data": {
+          "max_priority": "7",
+          "min_priority": "7"
+        }
+      },
+      {
+        "keys": {
+          "pg_id": 5,
+          "pg_queue": 1
+        },
+        "data": {
+          "max_priority": "6",
+          "min_priority": "6"
+        }
+      },
+      {
+        "keys": {
+          "pg_id": 5,
+          "pg_queue": 2
+        },
+        "data": {
+          "max_priority": "5",
+          "min_priority": "5"
+        }
+      },
+      {
+        "keys": {
+          "pg_id": 5,
+          "pg_queue": 3
+        },
+        "data": {
+          "max_priority": "4",
+          "min_priority": "4"
+        }
+      },
+      {
+        "keys": {
+          "pg_id": 5,
+          "pg_queue": 4
+        },
+        "data": {
+          "max_priority": "3",
+          "min_priority": "3"
+        }
+      },
+      {
+        "keys": {
+          "pg_id": 5,
+          "pg_queue": 5
+        },
+        "data": {
+          "max_priority": "2",
+          "min_priority": "2"
+        }
+      },
+      {
+        "keys": {
+          "pg_id": 5,
+          "pg_queue": 6
+        },
+        "data": {
+          "max_priority": "1",
+          "min_priority": "1"
+        }
+      },
+      {
+        "keys": {
+          "pg_id": 5,
+          "pg_queue": 7
+        },
+        "data": {
+          "max_priority": "0",
+          "min_priority": "0"
+        }
+      }
+    ],
+    "description": "Device port 20: logical queue 0 highest, queue 7 lowest. Assumes default Tofino mapping (8 queues/port); use --queue-map-from-switch for current mapping."
+  },
+  "pipe.Ingress.tbl_l1_forward": {
+    "operation": "upsert",
+    "pipe_id": "all",
+    "order": 50,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "ig_intr_md.ingress_port": 28
+        },
+        "data": {
+          "port": 20
+        },
+        "action": "Ingress.act_send"
+      },
+      {
+        "keys": {
+          "ig_intr_md.ingress_port": 20
+        },
+        "data": {
+          "port": 28
+        },
+        "action": "Ingress.act_send"
+      }
+    ]
+  },
+  "pipe.Ingress.tbl_check_tcp_prio_valid": {
+    "operation": "upsert",
+    "pipe_id": "all",
+    "order": 50,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "hdr.ipv4.src_addr": {
+            "value": "16.0.0.0",
+            "prefix_len": 8
+          },
+          "hdr.tcp.flags": 16
+        },
+        "data": {},
+        "action": "Ingress.act_set_meta_prio_tcp"
+      },
+      {
+        "keys": {
+          "hdr.ipv4.src_addr": {
+            "value": "16.0.0.0",
+            "prefix_len": 8
+          },
+          "hdr.tcp.flags": 24
+        },
+        "data": {},
+        "action": "Ingress.act_set_meta_prio_tcp"
+      }
+    ]
+  },
+  "pipe.Ingress.tbl_set_qid": {
+    "operation": "upsert",
+    "pipe_id": "all",
+    "order": 50,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "meta.enqueue_flags.enqueue_0": 1,
+          "meta.enqueue_flags.enqueue_1": 0,
+          "meta.enqueue_flags.enqueue_2": 0,
+          "meta.enqueue_flags.enqueue_3": 0,
+          "meta.enqueue_flags.enqueue_4": 0,
+          "meta.enqueue_flags.enqueue_5": 0,
+          "meta.enqueue_flags.enqueue_6": 0,
+          "meta.enqueue_flags.enqueue_7": 0
+        },
+        "data": {
+          "qid": 0
+        },
+        "action": "Ingress.act_set_qid"
+      },
+      {
+        "keys": {
+          "meta.enqueue_flags.enqueue_0": 1,
+          "meta.enqueue_flags.enqueue_1": 1,
+          "meta.enqueue_flags.enqueue_2": 0,
+          "meta.enqueue_flags.enqueue_3": 0,
+          "meta.enqueue_flags.enqueue_4": 0,
+          "meta.enqueue_flags.enqueue_5": 0,
+          "meta.enqueue_flags.enqueue_6": 0,
+          "meta.enqueue_flags.enqueue_7": 0
+        },
+        "data": {
+          "qid": 1
+        },
+        "action": "Ingress.act_set_qid"
+      },
+      {
+        "keys": {
+          "meta.enqueue_flags.enqueue_0": 1,
+          "meta.enqueue_flags.enqueue_1": 1,
+          "meta.enqueue_flags.enqueue_2": 1,
+          "meta.enqueue_flags.enqueue_3": 0,
+          "meta.enqueue_flags.enqueue_4": 0,
+          "meta.enqueue_flags.enqueue_5": 0,
+          "meta.enqueue_flags.enqueue_6": 0,
+          "meta.enqueue_flags.enqueue_7": 0
+        },
+        "data": {
+          "qid": 2
+        },
+        "action": "Ingress.act_set_qid"
+      },
+      {
+        "keys": {
+          "meta.enqueue_flags.enqueue_0": 1,
+          "meta.enqueue_flags.enqueue_1": 1,
+          "meta.enqueue_flags.enqueue_2": 1,
+          "meta.enqueue_flags.enqueue_3": 1,
+          "meta.enqueue_flags.enqueue_4": 0,
+          "meta.enqueue_flags.enqueue_5": 0,
+          "meta.enqueue_flags.enqueue_6": 0,
+          "meta.enqueue_flags.enqueue_7": 0
+        },
+        "data": {
+          "qid": 3
+        },
+        "action": "Ingress.act_set_qid"
+      },
+      {
+        "keys": {
+          "meta.enqueue_flags.enqueue_0": 1,
+          "meta.enqueue_flags.enqueue_1": 1,
+          "meta.enqueue_flags.enqueue_2": 1,
+          "meta.enqueue_flags.enqueue_3": 1,
+          "meta.enqueue_flags.enqueue_4": 1,
+          "meta.enqueue_flags.enqueue_5": 0,
+          "meta.enqueue_flags.enqueue_6": 0,
+          "meta.enqueue_flags.enqueue_7": 0
+        },
+        "data": {
+          "qid": 4
+        },
+        "action": "Ingress.act_set_qid"
+      },
+      {
+        "keys": {
+          "meta.enqueue_flags.enqueue_0": 1,
+          "meta.enqueue_flags.enqueue_1": 1,
+          "meta.enqueue_flags.enqueue_2": 1,
+          "meta.enqueue_flags.enqueue_3": 1,
+          "meta.enqueue_flags.enqueue_4": 1,
+          "meta.enqueue_flags.enqueue_5": 1,
+          "meta.enqueue_flags.enqueue_6": 0,
+          "meta.enqueue_flags.enqueue_7": 0
+        },
+        "data": {
+          "qid": 5
+        },
+        "action": "Ingress.act_set_qid"
+      },
+      {
+        "keys": {
+          "meta.enqueue_flags.enqueue_0": 1,
+          "meta.enqueue_flags.enqueue_1": 1,
+          "meta.enqueue_flags.enqueue_2": 1,
+          "meta.enqueue_flags.enqueue_3": 1,
+          "meta.enqueue_flags.enqueue_4": 1,
+          "meta.enqueue_flags.enqueue_5": 1,
+          "meta.enqueue_flags.enqueue_6": 1,
+          "meta.enqueue_flags.enqueue_7": 0
+        },
+        "data": {
+          "qid": 6
+        },
+        "action": "Ingress.act_set_qid"
+      },
+      {
+        "keys": {
+          "meta.enqueue_flags.enqueue_0": 1,
+          "meta.enqueue_flags.enqueue_1": 1,
+          "meta.enqueue_flags.enqueue_2": 1,
+          "meta.enqueue_flags.enqueue_3": 1,
+          "meta.enqueue_flags.enqueue_4": 1,
+          "meta.enqueue_flags.enqueue_5": 1,
+          "meta.enqueue_flags.enqueue_6": 1,
+          "meta.enqueue_flags.enqueue_7": 1
+        },
+        "data": {
+          "qid": 7
+        },
+        "action": "Ingress.act_set_qid"
+      }
+    ],
+    "description": "Ascending-bound mapping from the remote controller. Zero default bounds select queue 7 for priority-classified packets."
+  },
+  "pipe.Egress.tbl_update_queue_depth_meta_1": {
+    "operation": "upsert",
+    "pipe_id": "all",
+    "order": 50,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "meta.logical_qid": 0
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_0_1"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 1
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_1_1"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 2
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_2_1"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 3
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_3_1"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 4
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_4_1"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 5
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_5_1"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 6
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_6_1"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 7
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_7_1"
+      }
+    ]
+  },
+  "pipe.Egress.tbl_update_queue_depth_meta_2": {
+    "operation": "upsert",
+    "pipe_id": "all",
+    "order": 50,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "meta.logical_qid": 0
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_0_2"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 1
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_1_2"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 2
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_2_2"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 3
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_3_2"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 4
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_4_2"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 5
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_5_2"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 6
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_6_2"
+      },
+      {
+        "keys": {
+          "meta.logical_qid": 7
+        },
+        "data": {},
+        "action": "Egress.act_update_queue_depth_meta_7_2"
+      }
+    ]
+  },
+  "pipe.Ingress.tbl_mssb_position": {
+    "operation": "upsert",
+    "pipe_id": "all",
+    "order": 50,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 1,
+            "prefix_len": 32
+          }
+        },
+        "data": {
+          "mssb_position": 0
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 2,
+            "prefix_len": 31
+          }
+        },
+        "data": {
+          "mssb_position": 1
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 4,
+            "prefix_len": 30
+          }
+        },
+        "data": {
+          "mssb_position": 2
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 8,
+            "prefix_len": 29
+          }
+        },
+        "data": {
+          "mssb_position": 3
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 16,
+            "prefix_len": 28
+          }
+        },
+        "data": {
+          "mssb_position": 4
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 32,
+            "prefix_len": 27
+          }
+        },
+        "data": {
+          "mssb_position": 5
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 64,
+            "prefix_len": 26
+          }
+        },
+        "data": {
+          "mssb_position": 6
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 128,
+            "prefix_len": 25
+          }
+        },
+        "data": {
+          "mssb_position": 7
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 256,
+            "prefix_len": 24
+          }
+        },
+        "data": {
+          "mssb_position": 8
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 512,
+            "prefix_len": 23
+          }
+        },
+        "data": {
+          "mssb_position": 9
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 1024,
+            "prefix_len": 22
+          }
+        },
+        "data": {
+          "mssb_position": 10
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 2048,
+            "prefix_len": 21
+          }
+        },
+        "data": {
+          "mssb_position": 11
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 4096,
+            "prefix_len": 20
+          }
+        },
+        "data": {
+          "mssb_position": 12
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 8192,
+            "prefix_len": 19
+          }
+        },
+        "data": {
+          "mssb_position": 13
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 16384,
+            "prefix_len": 18
+          }
+        },
+        "data": {
+          "mssb_position": 14
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 32768,
+            "prefix_len": 17
+          }
+        },
+        "data": {
+          "mssb_position": 15
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 65536,
+            "prefix_len": 16
+          }
+        },
+        "data": {
+          "mssb_position": 16
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 131072,
+            "prefix_len": 15
+          }
+        },
+        "data": {
+          "mssb_position": 17
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 262144,
+            "prefix_len": 14
+          }
+        },
+        "data": {
+          "mssb_position": 18
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 524288,
+            "prefix_len": 13
+          }
+        },
+        "data": {
+          "mssb_position": 19
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 1048576,
+            "prefix_len": 12
+          }
+        },
+        "data": {
+          "mssb_position": 20
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 2097152,
+            "prefix_len": 11
+          }
+        },
+        "data": {
+          "mssb_position": 21
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 4194304,
+            "prefix_len": 10
+          }
+        },
+        "data": {
+          "mssb_position": 22
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 8388608,
+            "prefix_len": 9
+          }
+        },
+        "data": {
+          "mssb_position": 23
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 16777216,
+            "prefix_len": 8
+          }
+        },
+        "data": {
+          "mssb_position": 24
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 33554432,
+            "prefix_len": 7
+          }
+        },
+        "data": {
+          "mssb_position": 25
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 67108864,
+            "prefix_len": 6
+          }
+        },
+        "data": {
+          "mssb_position": 26
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 134217728,
+            "prefix_len": 5
+          }
+        },
+        "data": {
+          "mssb_position": 27
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 268435456,
+            "prefix_len": 4
+          }
+        },
+        "data": {
+          "mssb_position": 28
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 536870912,
+            "prefix_len": 3
+          }
+        },
+        "data": {
+          "mssb_position": 29
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 1073741824,
+            "prefix_len": 2
+          }
+        },
+        "data": {
+          "mssb_position": 30
+        },
+        "action": "Ingress.act_set_mssb_position"
+      },
+      {
+        "keys": {
+          "meta.data_value": {
+            "value": 2147483648,
+            "prefix_len": 1
+          }
+        },
+        "data": {
+          "mssb_position": 31
+        },
+        "action": "Ingress.act_set_mssb_position"
+      }
+    ]
+  },
+  "pipe.Ingress.tbl_set_fractional_residual_bits_step_1": {
+    "operation": "upsert",
+    "pipe_id": "all",
+    "order": 50,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "meta.mssb_position": 0
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_0"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 1
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_1"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 2
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_2"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 3
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_3"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 4
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_4"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 5
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_5"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 6
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_6"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 7
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_7"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 8
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_8"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 9
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_9"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 10
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_10"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 11
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_11"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 12
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_12"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 13
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_13"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 14
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_14"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 15
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_15"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 16
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_16"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 17
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_17"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 18
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_18"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 19
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_19"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 20
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_20"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 21
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_21"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 22
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_22"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 23
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_23"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 24
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_24"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 25
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_25"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 26
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_26"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 27
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_27"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 28
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_28"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 29
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_29"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 30
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_30"
+      },
+      {
+        "keys": {
+          "meta.mssb_position": 31
+        },
+        "data": {},
+        "action": "Ingress.act_set_fractional_residual_bits_31"
+      }
+    ]
+  },
+  "pipe.Ingress.tbl_bucket_index_offset": {
+    "operation": "upsert",
+    "pipe_id": "all",
+    "order": 50,
+    "enabled": true,
+    "entries": [
+      {
+        "keys": {
+          "meta.fractional_value": 0
+        },
+        "data": {
+          "bucket_index_offset": 0,
+          "residual_value_threshold": 1
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 1
+        },
+        "data": {
+          "bucket_index_offset": 1,
+          "residual_value_threshold": 13469337
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 2
+        },
+        "data": {
+          "bucket_index_offset": 2,
+          "residual_value_threshold": 27968360
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 3
+        },
+        "data": {
+          "bucket_index_offset": 3,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 4
+        },
+        "data": {
+          "bucket_index_offset": 3,
+          "residual_value_threshold": 9965185
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 5
+        },
+        "data": {
+          "bucket_index_offset": 4,
+          "residual_value_threshold": 26591716
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 6
+        },
+        "data": {
+          "bucket_index_offset": 5,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 7
+        },
+        "data": {
+          "bucket_index_offset": 5,
+          "residual_value_threshold": 10762636
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 8
+        },
+        "data": {
+          "bucket_index_offset": 6,
+          "residual_value_threshold": 29610868
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 9
+        },
+        "data": {
+          "bucket_index_offset": 7,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 10
+        },
+        "data": {
+          "bucket_index_offset": 7,
+          "residual_value_threshold": 16052137
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 11
+        },
+        "data": {
+          "bucket_index_offset": 8,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 12
+        },
+        "data": {
+          "bucket_index_offset": 8,
+          "residual_value_threshold": 3666002
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 13
+        },
+        "data": {
+          "bucket_index_offset": 9,
+          "residual_value_threshold": 26032570
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 14
+        },
+        "data": {
+          "bucket_index_offset": 10,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 15
+        },
+        "data": {
+          "bucket_index_offset": 10,
+          "residual_value_threshold": 16069217
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 16
+        },
+        "data": {
+          "bucket_index_offset": 11,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 17
+        },
+        "data": {
+          "bucket_index_offset": 11,
+          "residual_value_threshold": 7357188
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 18
+        },
+        "data": {
+          "bucket_index_offset": 12,
+          "residual_value_threshold": 33478314
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 19
+        },
+        "data": {
+          "bucket_index_offset": 13,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 20
+        },
+        "data": {
+          "bucket_index_offset": 13,
+          "residual_value_threshold": 27351733
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 21
+        },
+        "data": {
+          "bucket_index_offset": 14,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 22
+        },
+        "data": {
+          "bucket_index_offset": 14,
+          "residual_value_threshold": 22560491
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 23
+        },
+        "data": {
+          "bucket_index_offset": 15,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 24
+        },
+        "data": {
+          "bucket_index_offset": 15,
+          "residual_value_threshold": 19133826
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 25
+        },
+        "data": {
+          "bucket_index_offset": 16,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 26
+        },
+        "data": {
+          "bucket_index_offset": 16,
+          "residual_value_threshold": 17101620
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 27
+        },
+        "data": {
+          "bucket_index_offset": 17,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 28
+        },
+        "data": {
+          "bucket_index_offset": 17,
+          "residual_value_threshold": 16494408
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 29
+        },
+        "data": {
+          "bucket_index_offset": 18,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 30
+        },
+        "data": {
+          "bucket_index_offset": 18,
+          "residual_value_threshold": 17343392
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 31
+        },
+        "data": {
+          "bucket_index_offset": 19,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 32
+        },
+        "data": {
+          "bucket_index_offset": 19,
+          "residual_value_threshold": 19680459
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 33
+        },
+        "data": {
+          "bucket_index_offset": 20,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 34
+        },
+        "data": {
+          "bucket_index_offset": 20,
+          "residual_value_threshold": 23538194
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 35
+        },
+        "data": {
+          "bucket_index_offset": 21,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 36
+        },
+        "data": {
+          "bucket_index_offset": 21,
+          "residual_value_threshold": 28949895
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 37
+        },
+        "data": {
+          "bucket_index_offset": 22,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 38
+        },
+        "data": {
+          "bucket_index_offset": 22,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 39
+        },
+        "data": {
+          "bucket_index_offset": 22,
+          "residual_value_threshold": 2395158
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 40
+        },
+        "data": {
+          "bucket_index_offset": 23,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 41
+        },
+        "data": {
+          "bucket_index_offset": 23,
+          "residual_value_threshold": 11017618
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 42
+        },
+        "data": {
+          "bucket_index_offset": 24,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 43
+        },
+        "data": {
+          "bucket_index_offset": 24,
+          "residual_value_threshold": 21298379
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 44
+        },
+        "data": {
+          "bucket_index_offset": 25,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 45
+        },
+        "data": {
+          "bucket_index_offset": 25,
+          "residual_value_threshold": 33273752
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 46
+        },
+        "data": {
+          "bucket_index_offset": 26,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 47
+        },
+        "data": {
+          "bucket_index_offset": 26,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 48
+        },
+        "data": {
+          "bucket_index_offset": 26,
+          "residual_value_threshold": 13426413
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 49
+        },
+        "data": {
+          "bucket_index_offset": 27,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 50
+        },
+        "data": {
+          "bucket_index_offset": 27,
+          "residual_value_threshold": 28903144
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 51
+        },
+        "data": {
+          "bucket_index_offset": 28,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 52
+        },
+        "data": {
+          "bucket_index_offset": 28,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 53
+        },
+        "data": {
+          "bucket_index_offset": 28,
+          "residual_value_threshold": 12633832
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 54
+        },
+        "data": {
+          "bucket_index_offset": 29,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 55
+        },
+        "data": {
+          "bucket_index_offset": 29,
+          "residual_value_threshold": 31766940
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 56
+        },
+        "data": {
+          "bucket_index_offset": 30,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 57
+        },
+        "data": {
+          "bucket_index_offset": 30,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 58
+        },
+        "data": {
+          "bucket_index_offset": 30,
+          "residual_value_threshold": 19234070
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 59
+        },
+        "data": {
+          "bucket_index_offset": 31,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 60
+        },
+        "data": {
+          "bucket_index_offset": 31,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 61
+        },
+        "data": {
+          "bucket_index_offset": 31,
+          "residual_value_threshold": 8631004
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 62
+        },
+        "data": {
+          "bucket_index_offset": 32,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      },
+      {
+        "keys": {
+          "meta.fractional_value": 63
+        },
+        "data": {
+          "bucket_index_offset": 32,
+          "residual_value_threshold": 2147483647
+        },
+        "action": "Ingress.act_set_bucket_index_offset"
+      }
+    ]
+  }
+}

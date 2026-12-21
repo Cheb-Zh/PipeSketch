@@ -22,8 +22,12 @@ simulation/ns-3/compile_commands.json
 # testbed results and figures
 testbed/results/*
 !testbed/results/.gitkeep
+# push the results of FIFO
+!testbed/results/*fifo*
 testbed/figs/*
 !testbed/figs/.gitkeep
+
+testbed/tmp_readme.md
 
 #############################################################
 # Python

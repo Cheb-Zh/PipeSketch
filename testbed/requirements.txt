@@ -1,0 +1,9 @@
+# Python packages for plotting the testbed results (evaluation_scripts/).
+# Install with: python3 -m pip install -r requirements.txt
+# Versions are pinned, so the figures are reproducible; matplotlib, NumPy and
+# pandas match the simulation part (simulation/Dockerfile).
+matplotlib==3.10.9
+numpy==2.2.6
+pandas==2.3.3
+# reads the .pcap files of the TCP experiments
+scapy==2.8.0

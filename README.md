@@ -1,8 +1,8 @@
 # PipeSketch Artifact
 
-This artifact consists of two parts: the [simulations](#simulations) (`simulation/`) and the [testbed](#testbed) experiments (`testbed/`). Each part has its own README with the detailed instructions. The section numbers in parentheses, e.g. (Section 7.1), refer to the sections of the paper whose results an experiment reproduces.
+This artifact consists of two parts: the [`simulation`](/simulation) and the [`testbed`](/testbed) experiments. Each part has its own README with the detailed instructions. The section numbers in parentheses, e.g. (Section 7.1), refer to the sections of the paper whose results an experiment reproduces.
 
-## Simulations
+## Simulation
 
 The simulations evaluate PipeSketch and the compared schemes (Dancing-Q, SP-PIFO, PIFO, FIFO and DCTCP) in ns-3. They consist of four experiments, each with scripts to run the simulations, process the results and plot the figures:
 

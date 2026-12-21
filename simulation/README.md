@@ -6,7 +6,7 @@ The results of all simulations take up to __100 GB__ of disk space. Make sure th
 Although we provide `run_all.sh` to run all simulations and `evaluate_all.sh` to process all results and plot all figures, we recommend running and evaluating each experiment separately (see the [experiment sections](#experiments)). Running all simulations takes a long time, and if an error occurs, you have to find where it occurred and rerun the affected experiment.
 
 
-## Directory structure
+## Directory Structure
 
 ```
 simulation/
@@ -32,7 +32,7 @@ simulation/
 └── figs/                   # generated figures
 ```
 
-## Build the Docker image
+## Build the Docker Image
 
 ```bash
 cd simulation
@@ -41,7 +41,7 @@ docker build -t pipesketch-artifact .
 
 ns-3 is compiled while the image is built.
 
-## How it works
+## How It Works
 
 Each experiment is evaluated in three steps. Each step is a script in `experiments/experiment_<name>/`:
 
@@ -60,7 +60,7 @@ The experiments:
 | [pfabric](#pfabric)                       | `dcn-pfabric`                    | PipeSketch, Dancing-Q, SP-PIFO, Priority, FIFO, DCTCP |
 | [deadline](#deadline)                     | `dcn-deadline`                   | PipeSketch, Dancing-Q, SP-PIFO, Priority, FIFO, DCTCP |
 
-### Docker command
+### Docker Command
 
 The container writes the results to `schemes/`, the figures to `figs/` and the logs to `experiments/experiment_<name>/logs/`. These directories must be mounted so that the outputs are kept on the host after the container exits. To keep the commands short, define this shell function once:
 
@@ -76,7 +76,7 @@ pipesketch() {
 
 `pipesketch <command>` then runs `<command>` in a new container. All commands below use it.
 
-### Test run
+### Test Run
 
 Before you start the long simulations, check that the image is built correctly and that the container can write its outputs to the host. To do so, run all three steps of `increasing_uniform`, the shortest experiment (21 simulations):
 
@@ -93,7 +93,7 @@ The test run succeeded if:
 
 If a step fails, check its logs in `experiments/experiment_increasing_uniform/logs/` (see [Logs and failures](#logs-and-failures)). The results of the test run are complete results of the `increasing_uniform` experiment. If you then run all experiments, `increasing_uniform` runs again and overwrites them. To skip it, name the other experiments, e.g. `pipesketch ./run_all.sh microbenchmark pfabric deadline`.
 
-### Run all experiments
+### Run All Experiments
 
 ```bash
 pipesketch ./run_all.sh          # 1. run the simulations of all experiments
@@ -126,7 +126,7 @@ pipesketch ./evaluate_all.sh plot increasing_uniform
 
 To run the steps of a single experiment, or only some of its schemes, see the [experiment sections](#experiments) below.
 
-### Long runs
+### Long Runs
 
 The simulations of some experiments take a long time. Start the container in the background so that it keeps running after the terminal is closed:
 
@@ -153,14 +153,14 @@ docker run -d --name pipesketch-all \
 
 A command made of several commands, as above, must be wrapped in `bash -c "..."`.
 
-### Logs and failures
+### Logs and Failures
 
 - Each run script prints the number of simulations before it starts. Each step prints a summary at the end.
 - The logs of each step are in `experiments/experiment_<name>/logs/`.
 - A step exits with a non-zero code if any of its simulations, processing or plotting scripts failed. `run_all.sh` and `evaluate_all.sh` then continue with the next experiment and list the failed ones at the end.
 - If a simulation result file is missing, `process_data.sh` lists it and fails. Run the simulations of that experiment first. If the processing of an experiment fails, `evaluate_all.sh` skips its plots.
 
-### File ownership
+### File Ownership
 
 The container runs as root, so the result files, figures and logs on the host are owned by root. To take ownership of them:
 
@@ -184,7 +184,7 @@ The processing (step 2) of all experiments also runs in parallel, by default on 
 
 This experiment reproduces the results presented in __Section 1 (Introduction)__ of the paper.
 
-Overview:
+#### Overview
 
 - Schemes: `pipesketch`, `dancingq`, `sppifo`
 - Simulation parameters: `schemes/config_increasing_uniform.sh`
@@ -207,6 +207,8 @@ Simulation runs and time:
 | Dancing-Q  |      7 |              - |
 | SP-PIFO    |      7 |              - |
 | **Total**  | **21** | **~2 minutes** |
+
+#### Run the Experiment
 
 __Recommandation__: Run all three steps of the experiment:
 
@@ -234,7 +236,7 @@ pipesketch ./experiments/experiment_increasing_uniform/plot_figs.sh
 
 This experiment reproduces the results presented in __Section 6 (PipeSketch Microbenchmarks)__ of the paper.
 
-Overview:
+#### Overview
 
 - Schemes: `pipesketch`, `dancingq`, `sppifo`, `priority`, `fifo`
 - Simulation parameters: `schemes/config_microbenchmark_fixed_dist.sh` (fixed distribution) and `schemes/config_microbenchmark_random_dist.sh` (random distribution)
@@ -268,6 +270,8 @@ Simulation runs and time:
 | Priority   |            3 |             2 |               - |
 | FIFO       |            3 |             2 |               - |
 | **Total**  |       **24** |       **174** | **~20 minutes** |
+
+#### Run the Experiment
 
 __Recommandation__: Run all three steps of the experiment:
 
@@ -307,7 +311,7 @@ The network load is set by the flow arrival rate and the average flow size of th
 |          70% |            1500 |             1700 |
 |          80% |            1200 |             1000 |
 
-Overview:
+#### Overview
 
 - Schemes: `pipesketch`, `dancingq`, `sppifo`, `priority`, `fifo`, `dctcp`
 - Simulation parameters: `schemes/config_pfabric.sh` (both workloads), `schemes/config_pfabric_websearch.sh` and `schemes/config_pfabric_datamining.sh`
@@ -336,6 +340,8 @@ Simulation runs and time:
 | FIFO       |                 7 |                  7 |            - |
 | DCTCP      |                 7 |                  7 |            - |
 | **Total**  |           **252** |             **42** | **20 hours** |
+
+#### Run the Experiment
 
 __Recommandation__: The simulations of this experiment take a long time. We recommend running it in a background container (see [Long runs](#long-runs)), so that it keeps running after the terminal is closed:
 
@@ -377,7 +383,7 @@ This experiment reproduces the results presented in __Section 7.4 (Maximizing Ap
 
 This experiment uses the web search workload. The mean flow inter-arrival time of each network load is the same as in the [pfabric experiment](#pfabric) and is listed in its table.
 
-Overview:
+#### Overview
 
 - Schemes: `pipesketch`, `dancingq`, `sppifo`, `priority`, `fifo`, `dctcp`
 - Simulation parameters: `schemes/config_deadline_websearch.sh`
@@ -411,15 +417,17 @@ __Note__: The run scripts of `pipesketch`, `dancingq`, `sppifo` and `priority` (
 
 Simulation runs and time:
 
-| Scheme     |    Runs |    Time |
-| ---------- | ------: | ------: |
-| PipeSketch |     113 |       - |
-| Dancing-Q  |      42 |       - |
-| SP-PIFO    |      42 |       - |
-| Priority   |      42 |       - |
-| FIFO       |      42 |       - |
-| DCTCP      |      42 |       - |
-| **Total**  | **323** | **TBD** |
+| Scheme     |    Runs |         Time |
+| ---------- | ------: | -----------: |
+| PipeSketch |     113 |            - |
+| Dancing-Q  |      42 |            - |
+| SP-PIFO    |      42 |            - |
+| Priority   |      42 |            - |
+| FIFO       |      42 |            - |
+| DCTCP      |      42 |            - |
+| **Total**  | **323** | **27 hours** |
+
+#### Run the Experiment
 
 __Recommandation__: The simulations of this experiment take a long time. We recommend running it in a background container (see [Long runs](#long-runs)), so that it keeps running after the terminal is closed:
 
