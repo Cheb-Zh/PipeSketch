@@ -2,40 +2,41 @@
 
 PipeSketch is evaluated on a hardware testbed that consists of an Intel Tofino switch and a server. The server generates the traffic load with [TRex](https://trex-tgn.cisco.com/). The traffic leaves the server on one switch port, the source port, and the switch forwards it back to the server on another port, the destination port. PipeSketch runs on the Tofino switch and schedules packets at the destination port. An interactive controller configures the switch and updates the queue bounds of PipeSketch at runtime.
 
-The x86 host CPU of the Tofino switch runs Ubuntu 20.04.6 and uses Intel P4 Studio (SDE) 9.13.1. We tested the server running Trex with both Ubuntu 20.04.6 and Ubuntu 22.04.5.
+The x86 host CPU of the Tofino switch runs Ubuntu 20.04.6 and uses Intel P4 Studio (SDE) 9.13.1. We tested the server running TRex with both Ubuntu 20.04.6 and Ubuntu 22.04.5.
 
 ## Directory Structure
 
 ```
 testbed/
 ├── pipesketch_tofino/
-│   ├── p4_src/                       
+│   ├── p4_src/                         # P4 source code
 │   │   ├── pipesketch.p4               # main program including ingress pipeline
 │   │   ├── egress_pipeline.p4          # egress pipeline
 │   │   └── common/                     # headers, parsers, deparsers and constants
-│   |── controller/                   
-│   |   ├── pipesketch_controller.py    # controller shell
-│   |   ├── pipesketch_manager.py       # manager for the global quantile sketch
-│   |   ├── ddsketch.py                 # DDSketch math of the Tofino implementation
-│   |   ├── scripts/generate_config.py  # generates the switch configuration
-│   |   └── configs/                    # switch configurations
-│   └── trex/                           # TRex configuration, traffic profiles and scripts                 
+│   ├── controller/                     # controller
+│   │   ├── pipesketch_controller.py    # controller shell
+│   │   ├── pipesketch_manager.py       # manager for the global quantile sketch
+│   │   ├── ddsketch.py                 # DDSketch math of the Tofino implementation
+│   │   ├── scripts/generate_config.py  # generates the switch configuration
+│   │   └── configs/                    # switch configurations
+│   └── trex/                           # TRex configuration, traffic profiles and scripts
 ├── evaluation_scripts/
 │   ├── common/                         # shared parameters (config_<experiment>.py) and paths
 │   └── plotting_scripts/               # plotting scripts
 ├── results/                            # experiment results
-└── figs/                               # generated figures
+├── figs/                               # generated figures
+└── requirements.txt                    # Python packages for plotting
 ```
 
 ## How It Works
 
 The testbed part contains three experiments. The table lists the link speed at which the server sends the traffic (TX) and the rate at which it receives it (RX). The RX rate is set by shaping the destination port of the switch, which makes it the bottleneck:
 
-| Experiment                                                    | TX Link Speed | RX Link Speed |
-| :------------------------------------------------------------ | ------------: | ------------: |
-| [SRPT scheduling with pFabric](#srpt-scheduling-with-pfabric) |       10 Gbps |        1 Gbps |
-| [TCP flow scheduling](#tcp-flow-scheduling)                   |      100 Gbps |       50 Gbps |
-| [UDP flow scheduling](#udp-flow-scheduling)                   |      100 Gbps |       10 Gbps |
+| Experiment                                                    | TX Link Speed | RX Rate (Shaped) |
+| :------------------------------------------------------------ | ------------: | ---------------: |
+| [SRPT scheduling with pFabric](#srpt-scheduling-with-pfabric) |       10 Gbps |           1 Gbps |
+| [TCP flow scheduling](#tcp-flow-scheduling)                   |      100 Gbps |          50 Gbps |
+| [UDP flow scheduling](#udp-flow-scheduling)                   |      100 Gbps |          10 Gbps |
 
 Each experiment takes the following steps:
 
@@ -49,7 +50,7 @@ Each experiment takes the following steps:
 
 The P4 source code is in [`pipesketch_tofino/p4_src/`](pipesketch_tofino/p4_src/), and all its parameters are set in [`pipesketch_tofino/p4_src/common/types.p4`](pipesketch_tofino/p4_src/common/types.p4). The quantile sketch uses $A = 32$ and $N = 32$: $A$ sets the estimation accuracy of the sketch and is derived from the relative accuracy $\alpha$ of [DDSketch](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf), and $N$ is the bit width of the packet ranks.
 
-The only parameter you need to adapt to your testbed is the destination port, `DST_PORT_FOR_SKETCH`, at which the PipeSketch is applied. Before compiling, set it to the device port (`dev_port`) of your destination port. We used port 13 for the 10 Gbps experiment and port 20 for the 100 Gbps experiments:
+The only parameter you need to adapt to your testbed is the destination port, `DST_PORT_FOR_SKETCH`, at which PipeSketch is applied. Before compiling, set it to the device port (`dev_port`) of your destination port. We used port 13 for the 10 Gbps experiment and port 20 for the 100 Gbps experiments:
 
 ```p4
 // const PortId_t DST_PORT_FOR_SKETCH = 20; // Experiment on 100G server
@@ -66,13 +67,13 @@ export SDE_INSTALL=$SDE/install
 export PATH=$PATH:$SDE_INSTALL/bin
 ```
 
-Compile the program with the P4 compiler of the SDE, for example:
+Compile the program with the P4 compiler of the SDE:
 
 ```bash
 $SDE_INSTALL/bin/bf-p4c -b tofino --verbose 3 -o pipesketch_tofino/p4_src/build pipesketch_tofino/p4_src/pipesketch.p4
 ```
 
-Then load it on the switch.
+Then load it on the switch:
 
 ```bash
 $SDE/run_switchd.sh --arch tf1 -c "$PWD/pipesketch_tofino/p4_src/build/pipesketch.conf"
@@ -105,9 +106,9 @@ The generator writes five files to `pipesketch_tofino/controller/configs/` and o
 
 - `--port-operation mod`: change ports that already exist instead of adding them.
 - `--queue-map-from-switch`: read the physical queues of the destination port from the running switch instead of assuming the default allocation of the SDE.
-- `--tcp-src`: the source subnet of the traffic that PipeSketch schedules (default `16.0.0.0/8` which is used in the Trex scripts).
+- `--tcp-src`: the source subnet of the traffic that PipeSketch schedules (default `16.0.0.0/8`, which the TRex scripts use).
 
-__Note__: the destination port passed with `--dst-port` must equal `DST_PORT_FOR_SKETCH` in the P4 program (see [step 1](#1-compile-and-run-the-p4-program)).
+__Note__: The destination port passed with `--dst-port` must equal `DST_PORT_FOR_SKETCH` in the P4 program (see [step 1](#1-compile-and-run-the-p4-program)).
 
 ### 3. Run the Controller
 
@@ -119,41 +120,43 @@ python3 pipesketch_tofino/controller/pipesketch_controller.py
 
 Inside the controller shell, connect to the switch and load the configuration (check it with `--dry-run` first):
 
-```bash
-controller> init # connect to the switch
-controller> init_tables /configs/controller_config.json --dry-run
-controller> init_tables /configs/controller_config.json
+```text
+controller> init
+controller> init_tables pipesketch_tofino/controller/configs/config.json --dry-run
+controller> init_tables pipesketch_tofino/controller/configs/config.json
 ```
 
-Select the pipeline of the source port, which receives the traffic. The controller writes the queue bounds to this pipeline:
+`init` connects to the switch. To use one of our configurations, replace `config.json` with its file name, e.g. `config_10g_backup.json`.
 
-```bash
-controller> pipe 0 # pipeline ID is 0
+Select the pipeline of the source port, which receives the traffic; the controller writes the queue bounds to this pipeline. In our testbed, it is pipeline 0:
+
+```text
+controller> pipe 0
 ```
 
-Set the number of windows of PipeSketch, i.e., the number of most recent sketch intervals the queue bounds are computed from:
+Set the number of windows of PipeSketch, i.e., the number of most recent sketch intervals from which the queue bounds are computed, for example five:
 
-```bash
-controller> sketch_init 5 # use five windows
+```text
+controller> sketch_init 5
 ```
 
 Start updating the queue bounds, and write the statistics collected by each update to a CSV file in [`results/`](results/):
 
-```bash
+```text
 controller> feedback_start --csv results/<file_name>.csv
 ```
 
 The controller now updates the queue bounds in the background. Each update reads the queue depths and the quantile sketch constructed in the switch, computes the share of each queue from the queue depths, sets the queue bounds to the matching quantiles of the ranks, and writes them to the switch.
 
-Check the status:
+Check the status of the updates:
 
-```bash
+```text
 controller> feedback_status
 ```
 
 Stop updating the queue bounds after the experiment:
 
-```bash
+```text
 controller> feedback_stop
 ```
 
@@ -165,7 +168,7 @@ __Note__: Restart the P4 program ([step 1](#1-compile-and-run-the-p4-program)) a
 
 We used [TRex 3.07](https://trex-tgn.cisco.com/trex/release/) to generate the traffic load. TRex requires NICs that support DPDK (see the [supported NICs](https://trex-tgn.cisco.com/trex/doc/trex_manual.html#_hardware_recommendations)). Set it up on the server as follows.
 
-#### 1. Download Trex
+#### 1. Download TRex
 
 Download TRex and extract it in `/opt/`:
 
@@ -176,9 +179,13 @@ sudo tar -xzf v3.07.tar.gz
 sudo chown -R "$USER": /opt/v3.07
 ```
 
-#### 2. Create Trex Configuration File
+#### 2. Create the TRex Configuration File
 
-TRex reads its configuration from `/etc/trex_cfg.yaml`. You can copy our configuration [`pipesketch_tofino/trex/trex_cfg.yaml`](pipesketch_tofino/trex/trex_cfg.yaml) there and replace the two interfaces with the PCI addresses of your NIC ports:
+TRex reads its configuration from `/etc/trex_cfg.yaml`. Copy our configuration [`pipesketch_tofino/trex/trex_cfg.yaml`](pipesketch_tofino/trex/trex_cfg.yaml) there (from the `testbed/` directory) and replace the two interfaces with the PCI addresses of your NIC ports:
+
+```bash
+sudo cp pipesketch_tofino/trex/trex_cfg.yaml /etc/trex_cfg.yaml
+```
 
 ```yaml
 - port_limit      : 2
@@ -201,7 +208,7 @@ The first interface is connected to the source port of the switch and the second
 sudo ./dpdk_setup_ports.py -s
 ```
 
-Bind the two interfaces in `/etc/trex_cfg.yaml` to DPDK, and return them to their Linux driver after the experiments with `-L`, run from `/opt/v3.07/`:
+Bind the two interfaces in `/etc/trex_cfg.yaml` to DPDK, and return them to their Linux driver after the experiments with `-L`. Run from `/opt/v3.07/`:
 
 ```bash
 sudo ./dpdk_setup_ports.py       # bind the interfaces to DPDK
@@ -233,14 +240,14 @@ These commands need no `sudo` if you have taken ownership of `/opt/v3.07/` (see 
 
 #### 4. Generate Traffic
 
-During the experiments, start the TRex server and keep it running in its own terminal:
+During the experiments, start the TRex server from `/opt/v3.07/` and keep it running in its own terminal:
 
 ```bash
-sudo ./t-rex-64 -i --astf    # advanced stateful (ASTF) mode, for the TCP experiments
-sudo ./t-rex-64 -i           # stateless (STL) mode, for the UDP experiment
+sudo ./t-rex-64 -i --astf   # advanced stateful (ASTF) mode, for the TCP experiments
+sudo ./t-rex-64 -i          # stateless (STL) mode for the UDP experiment
 ```
 
-For the TCP experiments, start the TRex console in a second terminal; it connects to the running server:
+For the TCP experiments, start the TRex console from `/opt/v3.07/` in a second terminal; it connects to the running server:
 
 ```bash
 ./trex-console
@@ -272,9 +279,12 @@ python3 -m pip install -r requirements.txt
 
 Each experiment is run three times with PipeSketch, with 1, 5 and 10 windows (`sketch_init 1`, `sketch_init 5`, `sketch_init 10`). The figures compare PipeSketch with a single FIFO queue. We provide the FIFO results in [`results/`](results/), so you do not need to run FIFO. To run it yourself, you need a simple P4 program that forwards packets between the two ports (L1 forwarding) and a port configuration with the same link speed and bottleneck rate.
 
+__Note__: A few TCP flows may not complete because connection drops. Stop waiting when the number of active flows no longer decreases. The plotting scripts only use the flows with both a SYN and a FIN packet in the capture.
+
+
 ### SRPT Scheduling with pFabric
 
-The server sends 2000 TCP (CUBIC) flows of different sizes which are randomly drawn from the [web search workload](pipesketch_tofino/trex/cdf_websearch.csv). The links run at 10 Gbps and the destination port is shaped to 1 Gbps.
+The server sends 2000 TCP (CUBIC) flows whose sizes are drawn randomly from the [web search workload](pipesketch_tofino/trex/cdf_websearch.csv). The links run at 10 Gbps, and the destination port is shaped to 1 Gbps.
 
 #### Overview
 
@@ -291,7 +301,6 @@ The server sends 2000 TCP (CUBIC) flows of different sizes which are randomly dr
   - `tofino_pipesketch_fct_1gbps_cubic_2000_flows_pfabric_numwnd_<num_wnds>_seed_1_run_<run>.pcap`
 - FIFO result (provided): `tofino_fifo_fct_1gbps_cubic_2000_flows_pfabric_seed_1_run_1.pcap`
 
-
 Figures (plotting scripts in `evaluation_scripts/plotting_scripts/`):
 
 | Figure                                                                                                       | Plotting Script                          | Paper Figure          |
@@ -300,7 +309,6 @@ Figures (plotting scripts in `evaluation_scripts/plotting_scripts/`):
 | `figs/tofino_num_flows_actived_1gbps_cubic_2000_flows_pfabric_numwnd_<num_wnds>_seed_1_run_<run>.png`        | `tofino_pfabric_num_flows_over_time.py`  | Figure 8(b), 22(c, d) |
 | `figs/tofino_pipesketch_cdf_partition_1gbps_cubic_2000_flows_pfabric_numwnd_<num_wnds>_seed_1_run_<run>.png` | `tofino_pfabric_cdf_portion_plot.py`     | Figure 8(c), 22(e, f) |
 | `figs/tofino_pipesketch_queue_pkt_counts_1gbps_cubic_2000_flows_pfabric_seed_1_run_<run>.png`                | `tofino_pfabric_queue_pkt_count_plot.py` | Figure 8(d)           |
-
 
 #### Run the Experiment
 
@@ -320,7 +328,7 @@ Run the experiment once for each number of windows (1, 5 and 10). Each run takes
 
    `<switch_config>` is `config_10g_backup` with your ports, or the configuration you generated (`config`). `<pipe_id>` is the pipeline of the source port (0 in our testbed). The controller now updates the queue bounds until you stop it in step 6.
 
-3. On the server, start the TRex server in ASTF mode from `/opt/v3.07/` and keep it running (see [Generate Traffic](#4-generate-traffic) using Trex):
+3. On the server, start the TRex server in ASTF mode from `/opt/v3.07/` and keep it running (see [Generate Traffic](#4-generate-traffic)):
 
    ```bash
    sudo ./t-rex-64 -i --astf
@@ -370,10 +378,9 @@ python3 evaluation_scripts/plotting_scripts/tofino_pfabric_queue_pkt_count_plot.
 
 The scripts write ten figures to [`figs/`](figs/), listed in the table above: three figures each from the first three scripts (one per number of windows) and one figure from the last script (all numbers of windows). Each script prints `Plot completes: <figure>` for every figure.
 
-
 ### TCP Flow Scheduling
 
-The server sends 1000 TCP (CUBIC) flows of 1 GB each, with static priorities. The links run at 100 Gbps and the destination port is shaped to 50 Gbps.
+The server sends 1000 TCP (CUBIC) flows of 1 GB each, with static priorities. The links run at 100 Gbps, and the destination port is shaped to 50 Gbps.
 
 #### Overview
 
@@ -392,11 +399,10 @@ The server sends 1000 TCP (CUBIC) flows of 1 GB each, with static priorities. Th
 
 Figures (plotting scripts in `evaluation_scripts/plotting_scripts/`):
 
-| Figure                                                                                            | Plotting Script                  | Paper Figure   |
-| ------------------------------------------------------------------------------------------------- | -------------------------------- | -------------- |
-| `tofino_fct_50gbps_cubic_1000_flows_size_1gb_numwnd_<num_wnds>_run_<run>.png`                     | `tofino_tcp_fct_plot.py`         | Figure 9(a, b) |
-| `tofino_pipesketch_queue_bounds_50gbps_cubic_1000_flows_size_1gb_numwnd_<num_wnds>_run_<run>.png` | `tofino_tcp_queue_bound_plot.py` | Figure 9(c, d) |
-
+| Figure                                                                                                 | Plotting Script                  | Paper Figure   |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------- | -------------- |
+| `figs/tofino_fct_50gbps_cubic_1000_flows_size_1gb_numwnd_<num_wnds>_run_<run>.png`                     | `tofino_tcp_fct_plot.py`         | Figure 9(a, b) |
+| `figs/tofino_pipesketch_queue_bounds_50gbps_cubic_1000_flows_size_1gb_numwnd_<num_wnds>_run_<run>.png` | `tofino_tcp_queue_bound_plot.py` | Figure 9(c, d) |
 
 #### Run the Experiment
 
@@ -425,11 +431,11 @@ python3 evaluation_scripts/plotting_scripts/tofino_tcp_fct_plot.py
 python3 evaluation_scripts/plotting_scripts/tofino_tcp_queue_bound_plot.py
 ```
 
-The scripts write six figures to [`figs/`](figs/), listed in the table above: three from each script, one per number of windows. Each script prints `Plot completes: <figure>` for every figure,
+The scripts write six figures to [`figs/`](figs/), listed in the table above: three from each script, one per number of windows. Each script prints `Plot completes: <figure>` for every figure.
 
 ### UDP Flow Scheduling
 
-The server sends 100 UDP flows with static priorities. The links run at 100 Gbps and the destination port is shaped to 10 Gbps.
+The server sends 100 UDP flows with static priorities. The links run at 100 Gbps, and the destination port is shaped to 10 Gbps.
 
 #### Overview
 
@@ -446,21 +452,66 @@ The server sends 100 UDP flows with static priorities. The links run at 100 Gbps
 
 Figures (plotting scripts in `evaluation_scripts/plotting_scripts/`):
 
-| Figure                                                                           | Plotting Script              | Paper Figure     |
-| -------------------------------------------------------------------------------- | ---------------------------- | ---------------- |
-| `tofino_fifo_rx_rate_10gbps_udp_100_flows_run_<run>.png`                         | `tofino_udp_rx_rate_plot.py` | Figure 10(b)     |
-| `tofino_pipesketch_rx_rate_10gbps_udp_100_flows_numwnd_<num_wnds>_run_<run>.png` | `tofino_udp_rx_rate_plot.py` | Figure 10(a), 22 |
+| Figure                                                                                | Plotting Script              | Paper Figure     |
+| ------------------------------------------------------------------------------------- | ---------------------------- | ---------------- |
+| `figs/tofino_fifo_rx_rate_10gbps_udp_100_flows_run_<run>.png`                         | `tofino_udp_rx_rate_plot.py` | Figure 10(b)     |
+| `figs/tofino_pipesketch_rx_rate_10gbps_udp_100_flows_numwnd_<num_wnds>_run_<run>.png` | `tofino_udp_rx_rate_plot.py` | Figure 10(a), 22 |
 
 #### Run the Experiment
 
-Note that this experiment does not use the trex console. It directy execute a python script
+Run the experiment once for each number of windows (1, 5 and 10). The switch side is the same as in the [SRPT scheduling experiment](#run-the-experiment), but TRex runs in stateless mode, and the traffic is generated by the Python script `static_udp_run.py` instead of the TRex console. `<run>` is 1 by default, as `run_index` in [`config_udp.py`](evaluation_scripts/common/config_udp.py).
+
+1. On the switch, set `DST_PORT_FOR_SKETCH` to your 100 Gbps destination port (20 in our testbed), then compile and load the P4 program as in [Compile and Run the P4 Program](#1-compile-and-run-the-p4-program).
+
+2. On the switch, start the controller as in [Run the Controller](#3-run-the-controller), and run in the controller shell:
+
+   ```text
+   controller> init
+   controller> init_tables pipesketch_tofino/controller/configs/<switch_config>.json
+   controller> pipe <pipe_id>
+   controller> sketch_init <num_wnds>
+   controller> feedback_start
+   ```
+
+   `<switch_config>` is `config_100g_udp_backup` with your ports, or the configuration you generated (`config`). The figures of this experiment do not use the statistics of the queue bound updates, so `--csv` is optional here.
+
+3. On the server, start the TRex server in stateless mode from `/opt/v3.07/` and keep it running. We recommend the software mode (`--software`):
+
+   ```bash
+   sudo ./t-rex-64 -i --software
+   ```
+
+   The script measures the receive rate of each flow with the flow statistics of TRex. Depending on the NIC, these statistics are processed by the NIC hardware and may stay empty on the receiving port. The software mode processes them in software instead and avoids this problem.
+
+4. In a second terminal on the server, run the script from `/opt/v3.07/`. It starts 100 UDP flows, each sending 200000 packets per second (about 1 Gbps). The flows are started one after the other, one per second (`--flow_iat`), in increasing order of priority: the first flow has the lowest priority and the last one the highest:
+
+   ```bash
+   python3 automation/trex_control_plane/interactive/trex/examples/stl/static_udp_run.py --flow_rate_pps 200000 --num_streams 100 --flow_iat 1
+   ```
+
+   The script stops by itself after about 100 seconds and writes the receive rate of each flow over time to `/opt/v3.07/outputs/pipesketch_udp_flow_stats.csv`.
+
+5. Stop updating the queue bounds in the controller shell:
+
+   ```text
+   controller> feedback_stop
+   ```
+
+6. The script always writes to the same file, so rename it before the next run, and copy it to [`results/`](results/) on the machine where you plot the figures:
+
+   ```bash
+   mv /opt/v3.07/outputs/pipesketch_udp_flow_stats.csv \
+      /opt/v3.07/outputs/tofino_pipesketch_rx_rate_10gbps_udp_100_flows_numwnd_<num_wnds>_run_<run>.csv
+   ```
+
+7. Before the next run, stop the TRex server, the controller and `run_switchd.sh`, and start everything again from step 1.
+
+#### Plot the Figures
+
+Make sure that the result files of all three runs are in [`results/`](results/), together with the FIFO result we provide, and that `run_index` in [`config_udp.py`](evaluation_scripts/common/config_udp.py) matches `<run>` in their names. Then run the plotting script from the `testbed/` directory:
+
 ```bash
-python3 automation/trex_control_plane/interactive/trex/examples/stl/static_udp_run.py --flow_rate_pps 200000 --num_streams 100
+python3 evaluation_scripts/plotting_scripts/tofino_udp_rx_rate_plot.py
 ```
 
-
-If the flow monitoring fails to collected statistics for RX at the receiving port. The problem could be the packet processing is broken at NIC (depends on which NIC used). A workaround is starting the Trex server in software mode, which bypasses the hardware processing part.
-```bash
-sudo ./t-rex-64 -i --software 
-```
-
+The script writes four figures to [`figs/`](figs/), listed in the table above: one for FIFO and one for each number of windows of PipeSketch. It prints `Plot completes: <figure>` for every figure.
