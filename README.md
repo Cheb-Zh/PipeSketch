@@ -4,7 +4,7 @@ This artifact consists of two parts: the [`simulation`](/simulation) and the [`t
 
 ## Simulation
 
-The simulations evaluate PipeSketch and the compared schemes (Dancing-Q, SP-PIFO, PIFO, FIFO and DCTCP) in ns-3. They consist of four experiments, each with scripts to run the simulations, process the results and plot the figures:
+The simulations evaluate PipeSketch in [ns-3](https://www.nsnam.org/). They consist of four experiments, each with scripts to run the simulations, process the results and plot the figures:
 
 - [increasing_uniform](simulation/README.md#increasing_uniform): a small microbenchmark for the introduction (Section 1).
 - [microbenchmark](simulation/README.md#microbenchmark): microbenchmarks of PipeSketch under different rank distributions (Section 6).
